@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maieverything-แปลงลิงค์ | เปลี่ยนภาพและวิดีโอเป็นลิงค์แนวอวกาศ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <!-- QRious (Reliable Pure JS QR Code Generator) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                        mono: ['Space Grotesk', 'monospace'],
+                    },
+                    colors: {
+                        space: {
+                            950: '#04010a',
+                            900: '#0a051c',
+                            800: '#140b33',
+                            700: '#231354',
+                        }
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'spin-slow': 'spin 24s linear infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-8px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #04010a;
+            color: #f8fafc;
+            font-family: 'Prompt', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* พื้นหลังเนบิวลาอวกาศสีม่วงลึก */
+        .nebula-bg {
+            background:
+                radial-gradient(circle at 12% 18%, rgba(157, 78, 221, 0.28) 0%, transparent 45%),
+                radial-gradient(circle at 88% 25%, rgba(67, 97, 238, 0.24) 0%, transparent 50%),
+                radial-gradient(circle at 50% 85%, rgba(255, 0, 127, 0.16) 0%, transparent 50%),
+                linear-gradient(180deg, #04010a 0%, #0a051c 50%, #060212 100%);
+        }
+
+        /* เอฟเฟกต์ Glassmorphism */
+        .glass-panel {
+            background: rgba(20, 11, 51, 0.52);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(168, 85, 247, 0.28);
+            box-shadow: 0 10px 35px rgba(4, 1, 10, 0.65), inset 0 0 24px rgba(157, 78, 221, 0.08);
+        }
+
+        .glass-card {
+            background: rgba(10, 5, 28, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(139, 92, 246, 0.22);
+            transition: all 0.25s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(192, 132, 252, 0.5);
+            box-shadow: 0 0 25px rgba(157, 78, 221, 0.2);
+        }
+
+        /* พื้นที่ลากวางไฟล์ */
+        .drop-zone {
+            background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='24' ry='24' stroke='%239D4EDD77' stroke-width='2' stroke-dasharray='10%2c 10' stroke-dashoffset='0' stroke-linecap='round'/%3e%3c/svg%3e");
+            transition: all 0.3s ease;
+        }
+
+        .drop-zone.drag-over {
+            background-color: rgba(157, 78, 221, 0.18);
+            background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='24' ry='24' stroke='%2300F5D4FF' stroke-width='3' stroke-dasharray='10%2c 10' stroke-dashoffset='0' stroke-linecap='round'/%3e%3c/svg%3e");
+            transform: scale(1.01);
+            box-shadow: 0 0 40px rgba(157, 78, 221, 0.35);
+        }
+
+        /* แสงเรืองนีออนและปุ่มอวกาศ */
+        .glow-text {
+            text-shadow: 0 0 22px rgba(192, 132, 252, 0.65);
+        }
+
+        .btn-cosmic {
+            background: linear-gradient(135deg, #7b2cbf 0%, #9d4edd 50%, #4361ee 100%);
+            box-shadow: 0 4px 20px rgba(157, 78, 221, 0.45);
+            transition: all 0.25s ease;
+        }
+
+        .btn-cosmic:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(157, 78, 221, 0.7);
+            filter: brightness(1.08);
+        }
+
+        .btn-cosmic:active {
+            transform: translateY(0);
+        }
+
+        /* แถบโหลดพลังงาน */
+        .cosmic-progress {
+            background: linear-gradient(90deg, #4361ee, #9d4edd, #ff007f, #00f5d4);
+            background-size: 200% 200%;
+            animation: gradientShift 2s ease infinite;
+            box-shadow: 0 0 15px rgba(157, 78, 221, 0.85);
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #04010a; }
+        ::-webkit-scrollbar-thumb { background: #3b1d7a; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6d28d9; }
+    </style>
+</head>
+<body class="nebula-bg min-h-screen relative selection:bg-purple-500 selection:text-white">
+
+    <!-- Canvas พื้นหลังดวงดาวระยิบระยับและดาวตก -->
+    <canvas id="starfield" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- วงแหวนแสงตกแต่งพื้นหลัง -->
+    <div class="fixed top-[-15%] left-[-10%] w-[480px] h-[480px] rounded-full bg-purple-600/15 blur-[120px] pointer-events-none z-0"></div>
+    <div class="fixed bottom-[-15%] right-[-10%] w-[560px] h-[560px] rounded-full bg-indigo-600/15 blur-[130px] pointer-events-none z-0"></div>
+
+    <!-- กล่องแจ้งเตือนแบบลอย (Toast Notification) -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- โครงสร้างหลักของเว็บไซต์ -->
+    <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex flex-col min-h-screen">
+
+        <!-- 1. Header & Branding + Live Counter -->
+        <header class="flex flex-col lg:flex-row items-center justify-between gap-6 mb-8">
+            <div class="flex items-center gap-4 text-center sm:text-left">
+                <!-- โลโก้กาแล็กซีหมุนวน Custom SVG -->
+                <div class="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-600 via-indigo-600 to-pink-500 p-[2px] shadow-lg shadow-purple-500/30 animate-float shrink-0">
+                    <div class="w-full h-full bg-space-950 rounded-2xl flex items-center justify-center relative overflow-hidden">
+                        <div class="absolute inset-0 bg-purple-500/20 animate-pulse"></div>
+                        <svg class="w-10 h-10 text-purple-300 animate-spin-slow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                            <circle cx="12" cy="12" r="3" fill="rgba(192,132,252,0.45)" />
+                            <path d="M12 3a9 9 0 0 1 9 9" stroke-linecap="round" />
+                            <path d="M12 21a9 9 0 0 1-9-9" stroke-linecap="round" />
+                            <path d="M19.07 4.93A10 10 0 0 1 21 12" stroke-linecap="round" stroke-dasharray="2 3" />
+                            <path d="M4.93 19.07A10 10 0 0 1 3 12" stroke-linecap="round" stroke-dasharray="2 3" />
+                            <circle cx="18.5" cy="6.5" r="1.2" fill="#00f5d4" stroke="none" />
+                            <circle cx="5.5" cy="17.5" r="1.2" fill="#ff007f" stroke="none" />
+                        </svg>
+                    </div>
+                </div>
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/15 border border-purple-400/30 text-xs font-medium text-purple-200 mb-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span>ระบบแปลงไฟล์ภาพ & วิดีโอเป็นลิงค์ความเร็วแสง</span>
+                    </div>
+                    <h1 class="text-2xl sm:text-4xl font-bold tracking-tight bg-gradient-to-r from-white via-purple-200 to-cyan-200 bg-clip-text text-transparent glow-text">
+                        Maieverything-แปลงลิงค์
+                    </h1>
+                    <p class="text-xs sm:text-sm text-purple-200/80 mt-1">
+                        อัปโหลดรูปภาพหรือวิดีโอ รับลิงค์พร้อมแชร์ โค้ดฝังเว็บ และ QR Code ได้ทันที
+                    </p>
+                </div>
+            </div>
+
+            <!-- การ์ดตัวนับสถิติการแปลง (Live Stats Card) -->
+            <div class="glass-panel rounded-2xl px-5 py-3.5 flex items-center gap-4 w-full sm:w-auto justify-center">
+                <div class="w-12 h-12 rounded-xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center text-cyan-300 shrink-0">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="text-xs text-purple-200/85 font-medium flex items-center gap-2">
+                        <span>แปลงไฟล์ไปแล้วทั้งหมด</span>
+                        <span class="px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono">LIVE</span>
+                    </div>
+                    <div class="flex items-baseline gap-2 mt-0.5">
+                        <span id="total-conversions" class="text-2xl sm:text-3xl font-bold font-mono text-white tracking-wide">0</span>
+                        <span class="text-xs text-purple-300">ครั้ง</span>
+                    </div>
+                    <div class="text-[11px] text-cyan-300/90 mt-0.5 flex items-center gap-2">
+                        <span class="inline-flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            ออนไลน์ตอนนี้: <strong id="online-users" class="font-mono text-white">14</strong> คน
+                        </span>
+                        <span>•</span>
+                        <span>คุณแปลงแล้ว: <strong id="session-conversions" class="font-mono text-white">0</strong></span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- พื้นที่ทำงานหลัก -->
+        <main class="flex-1 flex flex-col gap-8">
+
+            <!-- กล่องอัปโหลดและแปลงลิงค์ -->
+            <section class="glass-panel rounded-3xl p-5 sm:p-8 relative overflow-hidden">
+                <!-- แสงตกแต่งมุมการ์ด -->
+                <div class="absolute top-0 right-0 w-44 h-44 bg-purple-500/10 rounded-full blur-2xl pointer-events-none"></div>
+
+                <!-- แถบเลือกโหมดการทำงาน (Mode Selector Pill) -->
+                <div class="mb-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-space-950/75 p-2 rounded-2xl border border-purple-500/30">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
+                        <button type="button" id="mode-instant-btn" onclick="setUploadMode('instant')"
+                            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md">
+                            <svg class="w-4 h-4 text-cyan-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                            </svg>
+                            <span>โหมดพร้อมใช้งานทันที (ไม่ต้องตั้งค่า)</span>
+                        </button>
+
+                        <button type="button" id="mode-cloud-btn" onclick="setUploadMode('cloud')"
+                            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer text-purple-300 hover:text-white hover:bg-purple-900/40">
+                            <svg class="w-4 h-4 text-emerald-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+                            </svg>
+                            <span>โหมดคลาวด์จริง (Public URL ส่งให้เพื่อนได้)</span>
+                        </button>
+                    </div>
+
+                    <button type="button" onclick="openCloudModal()"
+                        class="px-3.5 py-2.5 rounded-xl bg-purple-900/50 hover:bg-purple-800/70 border border-purple-400/30 text-xs font-medium text-cyan-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                        </svg>
+                        <span id="cloud-badge-label">ตั้งค่าคลาวด์</span>
+                    </button>
+                </div>
+
+                <!-- แถบแจ้งสถานะโหมดปัจจุบัน -->
+                <div id="mode-info-banner" class="mb-5 px-4 py-2.5 rounded-xl bg-indigo-950/60 border border-indigo-400/25 text-xs text-purple-200 flex items-center justify-between gap-2">
+                    <span id="mode-info-text">⚡ โหมดพร้อมใช้งานทันที: แปลงภาพ/วิดีโอเป็นลิงค์สำหรับเปิดดู ฝังโค้ด และสร้าง QR Code ได้ทันทีโดยไม่ต้องสมัครสมาชิก</span>
+                    <span id="mode-status-pill" class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono shrink-0">READY</span>
+                </div>
+
+                <!-- 2. พื้นที่ลากวางอัปโหลดไฟล์ (Drag & Drop Zone) -->
+                <div id="upload-stage">
+                    <div id="drop-zone" class="drop-zone rounded-3xl p-8 sm:p-12 text-center cursor-pointer flex flex-col items-center justify-center min-h-[260px] group">
+                        <input type="file" id="file-input" class="hidden" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime">
+
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-purple-600/35 to-indigo-500/35 border border-purple-400/40 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-purple-500/25">
+                            <svg class="w-10 h-10 text-purple-300 group-hover:text-cyan-300 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                        </div>
+
+                        <h2 class="text-xl sm:text-2xl font-semibold text-white mb-2">
+                            ลากไฟล์มาวางที่นี่ หรือ <span class="text-cyan-300 underline decoration-cyan-400/50 underline-offset-4">คลิกเพื่อเลือกไฟล์</span>
+                        </h2>
+                        <p class="text-sm text-purple-200/75 max-w-md mx-auto mb-6">
+                            รองรับไฟล์รูปภาพ (JPG, PNG, GIF, WEBP) และวิดีโอ (MP4, WEBM, MOV) แปลงเป็นลิงค์และ QR Code ได้ในคลิกเดียว
+                        </p>
+
+                        <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
+                            <span class="px-3 py-1 rounded-full bg-purple-900/60 border border-purple-500/30 text-purple-200">
+                                🖼️ รูปภาพ (สูงสุด 25MB)
+                            </span>
+                            <span class="px-3 py-1 rounded-full bg-indigo-900/60 border border-indigo-500/30 text-indigo-200">
+                                🎬 วิดีโอ (สูงสุด 100MB)
+                            </span>
+                            <span class="px-3 py-1 rounded-full bg-fuchsia-900/60 border border-fuchsia-500/30 text-fuchsia-200">
+                                📱 สร้าง QR Code อัตโนมัติ
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. ขั้นตอนแสดงตัวอย่างก่อนแปลง (Preview & Progress Stage) -->
+                <div id="preview-stage" class="hidden flex-col gap-6">
+                    <div class="flex flex-col lg:flex-row gap-6 items-center">
+                        <!-- กล่องแสดงตัวอย่างสื่อ -->
+                        <div class="w-full lg:w-1/2 bg-space-950/85 rounded-2xl border border-purple-500/30 p-3 flex items-center justify-center min-h-[230px] max-h-[320px] overflow-hidden relative">
+                            <img id="preview-img" class="hidden max-h-[290px] w-auto rounded-xl object-contain shadow-lg" alt="ตัวอย่างรูปภาพ">
+                            <video id="preview-video" class="hidden max-h-[290px] w-full rounded-xl object-contain shadow-lg" controls></video>
+                            <span id="preview-badge" class="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-medium bg-space-900/90 border border-purple-400/40 text-cyan-300">
+                                FILE
+                            </span>
+                        </div>
+
+                        <!-- รายละเอียดไฟล์และปุ่มแปลง -->
+                        <div class="w-full lg:w-1/2 flex flex-col justify-between gap-4">
+                            <div class="glass-card rounded-2xl p-4">
+                                <div class="text-xs text-purple-300 mb-1">ไฟล์ที่เลือกพร้อมแปลงเป็นลิงค์</div>
+                                <h3 id="preview-filename" class="text-base sm:text-lg font-semibold text-white break-all line-clamp-2">
+                                    filename.png
+                                </h3>
+                                <div class="flex flex-wrap items-center gap-4 mt-3 text-xs text-purple-200/80">
+                                    <span>ขนาดไฟล์: <strong id="preview-filesize" class="text-white font-mono">0 MB</strong></span>
+                                    <span>ประเภท: <strong id="preview-filetype" class="text-cyan-300 uppercase">PNG</strong></span>
+                                </div>
+                            </div>
+
+                            <!-- แถบโหลด XHR / Processing Progress -->
+                            <div id="progress-box" class="hidden space-y-2 bg-space-950/70 p-4 rounded-2xl border border-purple-500/30">
+                                <div class="flex justify-between text-xs">
+                                    <span id="progress-label" class="text-cyan-300 font-medium">กำลังประมวลผลและสร้างลิงค์...</span>
+                                    <span id="progress-pct" class="font-mono text-white font-bold">0%</span>
+                                </div>
+                                <div class="w-full h-3 bg-space-900 rounded-full overflow-hidden border border-purple-500/30 p-0.5">
+                                    <div id="progress-fill" class="h-full rounded-full cosmic-progress transition-all duration-150" style="width: 0%"></div>
+                                </div>
+                                <div class="flex justify-between text-[11px] text-purple-300/75 font-mono">
+                                    <span id="progress-speed">ความเร็ว: -- MB/s</span>
+                                    <span id="progress-bytes">0 / 0 MB</span>
+                                </div>
+                            </div>
+
+                            <!-- ปุ่มเริ่มแปลง / เปลี่ยนไฟล์ -->
+                            <div id="preview-actions" class="flex flex-col sm:flex-row gap-3">
+                                <button type="button" id="start-convert-btn" class="btn-cosmic flex-1 py-3.5 px-6 rounded-xl font-semibold text-white flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer">
+                                    <svg class="w-5 h-5 text-cyan-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                                    </svg>
+                                    <span>แปลงเป็นลิงค์ทันที</span>
+                                </button>
+                                <button type="button" onclick="resetUploader()" class="py-3.5 px-5 rounded-xl font-medium text-purple-200 bg-purple-950/60 hover:bg-purple-900/70 border border-purple-500/30 transition-colors text-sm cursor-pointer">
+                                    เปลี่ยนไฟล์
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. หน้าแสดงผลลัพธ์ลิงค์ & QR Code (Result Panel) -->
+                <div id="result-stage" class="hidden flex-col gap-6">
+                    <!-- แบนเนอร์สำเร็จ -->
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-purple-500/15 to-cyan-500/15 border border-emerald-400/35">
+                        <div class="flex items-center gap-3 text-center sm:text-left">
+                            <div class="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
+                                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <polyline points="20 6 9 17 4 12"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="font-semibold text-white text-base">สร้างลิงค์อวกาศสำเร็จพร้อมใช้งาน!</h3>
+                                <p id="result-subtitle" class="text-xs text-purple-200/85">สามารถคัดลอกลิงค์ เปิดดูในแท็บใหม่ ฝังโค้ด หรือสแกน QR Code ได้ทันที</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="resetUploader()" class="px-4 py-2 rounded-xl bg-purple-600/35 hover:bg-purple-600/55 border border-purple-400/40 text-xs sm:text-sm font-medium text-white transition-all shrink-0 cursor-pointer">
+                            + แปลงไฟล์ใหม่
+                        </button>
+                    </div>
+
+                    <!-- ส่วนแสดงตัวอย่างสื่อ + กล่องลิงค์ + QR Code -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- ตัวอย่างภาพ/วิดีโอที่แปลงแล้ว (4 คอลัมน์) -->
+                        <div class="lg:col-span-4 glass-card rounded-2xl p-3 flex flex-col items-center justify-center bg-space-950/75">
+                            <img id="result-img" class="hidden max-h-[220px] w-auto rounded-xl object-contain" alt="ผลลัพธ์รูปภาพ">
+                            <video id="result-video" class="hidden max-h-[220px] w-full rounded-xl object-contain" controls></video>
+                            <div id="result-file-meta" class="mt-2.5 text-[11px] text-purple-300/80 text-center truncate w-full px-2"></div>
+                        </div>
+
+                        <!-- กล่องลิงค์หลักและโค้ดฝังเว็บ (5 คอลัมน์) -->
+                        <div class="lg:col-span-5 flex flex-col gap-4">
+                            <!-- Direct Link -->
+                            <div class="glass-card rounded-2xl p-4">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-semibold text-cyan-300">🔗 ลิงค์โดยตรง (Direct URL)</span>
+                                    <span id="result-link-badge" class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">พร้อมใช้งาน</span>
+                                </div>
+                                <div class="flex flex-col gap-2">
+                                    <input type="text" id="out-direct-link" readonly
+                                        class="w-full bg-space-950/90 border border-purple-500/40 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono text-purple-100 outline-none select-all">
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <button type="button" onclick="copyInput('out-direct-link', 'คัดลอกลิงค์เรียบร้อยแล้ว!')"
+                                            class="btn-cosmic py-2.5 px-3 rounded-xl font-medium text-xs sm:text-sm text-white flex items-center justify-center gap-1.5 cursor-pointer">
+                                            <span>คัดลอกลิงค์</span>
+                                        </button>
+                                        <a id="out-open-btn" href="#" target="_blank" rel="noopener noreferrer"
+                                            class="py-2.5 px-3 rounded-xl font-medium text-xs sm:text-sm text-cyan-300 bg-cyan-950/60 hover:bg-cyan-900/70 border border-cyan-500/40 transition-colors flex items-center justify-center gap-1.5">
+                                            <span>เปิดดูลิงค์</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- HTML Embed & Markdown -->
+                            <div class="glass-card rounded-2xl p-4">
+                                <div class="flex items-center gap-2 mb-2.5">
+                                    <button type="button" id="tab-html-btn" onclick="switchEmbedTab('html')"
+                                        class="px-2.5 py-1 rounded-lg text-xs font-medium bg-purple-600/45 text-white border border-purple-400/40 cursor-pointer">
+                                        HTML Embed
+                                    </button>
+                                    <button type="button" id="tab-md-btn" onclick="switchEmbedTab('md')"
+                                        class="px-2.5 py-1 rounded-lg text-xs font-medium text-purple-300 hover:text-white hover:bg-purple-500/20 cursor-pointer">
+                                        Markdown
+                                    </button>
+                                </div>
+
+                                <div id="box-html" class="flex gap-2">
+                                    <input type="text" id="out-html-code" readonly
+                                        class="flex-1 bg-space-950/90 border border-purple-500/30 rounded-xl px-3 py-2 text-xs font-mono text-pink-200 outline-none select-all">
+                                    <button type="button" onclick="copyInput('out-html-code', 'คัดลอกโค้ด HTML แล้ว!')"
+                                        class="px-3.5 py-2 rounded-xl bg-purple-600/35 hover:bg-purple-600/55 border border-purple-400/40 text-xs font-medium text-white cursor-pointer shrink-0">
+                                        คัดลอก
+                                    </button>
+                                </div>
+
+                                <div id="box-md" class="hidden gap-2">
+                                    <input type="text" id="out-md-code" readonly
+                                        class="flex-1 bg-space-950/90 border border-purple-500/30 rounded-xl px-3 py-2 text-xs font-mono text-cyan-200 outline-none select-all">
+                                    <button type="button" onclick="copyInput('out-md-code', 'คัดลอกโค้ด Markdown แล้ว!')"
+                                        class="px-3.5 py-2 rounded-xl bg-purple-600/35 hover:bg-purple-600/55 border border-purple-400/40 text-xs font-medium text-white cursor-pointer shrink-0">
+                                        คัดลอก
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- QR Code Card (3 คอลัมน์) -->
+                        <div class="lg:col-span-3 glass-card rounded-2xl p-4 flex flex-col items-center justify-center text-center">
+                            <span class="text-xs font-semibold text-purple-200 mb-2.5">📱 QR Code สำหรับแชร์</span>
+                            <div class="p-2.5 bg-white rounded-2xl shadow-lg">
+                                <canvas id="qr-canvas"></canvas>
+                            </div>
+                            <button type="button" onclick="downloadQRCode()"
+                                class="mt-3 text-xs text-cyan-300 hover:text-cyan-200 underline underline-offset-4 cursor-pointer">
+                                ดาวน์โหลด QR Code
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. ประวัติการแปลงไฟล์ล่าสุด (Conversion History) -->
+            <section class="glass-panel rounded-3xl p-5 sm:p-7">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h2 class="text-lg font-semibold text-white flex items-center gap-2">
+                            <span>🪐 ประวัติการแปลงไฟล์ล่าสุด</span>
+                            <span id="history-badge" class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-purple-950/90 border border-purple-500/30 text-purple-200">
+                                0 รายการ
+                            </span>
+                        </h2>
+                        <p class="text-xs text-purple-300/75 mt-0.5">รายการไฟล์ที่คุณแปลงล่าสุดจะถูกบันทึกไว้ในเบราว์เซอร์นี้</p>
+                    </div>
+                    <button type="button" id="clear-history-btn" onclick="clearHistory()"
+                        class="hidden px-3 py-1.5 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/30 text-xs text-rose-300 transition-colors cursor-pointer self-start sm:self-auto">
+                        ล้างประวัติทั้งหมด
+                    </button>
+                </div>
+
+                <div id="history-container" class="space-y-3">
+                    <!-- แสดงเมื่อยังไม่มีประวัติ -->
+                    <div id="history-empty" class="text-center py-8 px-4 rounded-2xl border border-dashed border-purple-500/25 bg-space-950/35">
+                        <p class="text-sm text-purple-200/75">ยังไม่มีประวัติการแปลงไฟล์</p>
+                        <p class="text-xs text-purple-300/50 mt-1">ลองอัปโหลดรูปภาพหรือวิดีโอด้านบนเพื่อเริ่มต้นสร้างลิงค์แรกของคุณ</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="mt-10 pt-6 border-t border-purple-500/20 text-center text-xs text-purple-300/65 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div>© 2026 <span class="text-purple-200 font-medium">Maieverything-แปลงลิงค์</span> • แปลงภาพและวิดีโอเป็นลิงค์แนวอวกาศ</div>
+            <div>รองรับการใช้งานทันที & Cloud Storage API</div>
+        </footer>
+    </div>
+
+    <!-- ==========================================
+         Modal ตั้งค่าโหมดคลาวด์จริง (Cloudinary / ImgBB)
+         ========================================== -->
+    <div id="cloud-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="glass-panel border border-purple-400/40 rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-purple-500/25 pb-4 mb-5">
+                <div>
+                    <h3 class="text-lg font-bold text-white">ตั้งค่าโหมดคลาวด์จริง (Public URL)</h3>
+                    <p class="text-xs text-purple-300/80">เลือกผู้ให้บริการฟรีเพื่อให้ลิงค์ของคุณเปิดดูได้จากทุกเครื่องทั่วโลก</p>
+                </div>
+                <button type="button" onclick="closeCloudModal()" class="p-2 rounded-xl bg-purple-950/70 hover:bg-purple-900 text-purple-300 hover:text-white cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <!-- เลือกผู้ให้บริการ -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button type="button" id="prov-btn-cloudinary" onclick="selectCloudProvider('cloudinary')"
+                        class="p-3.5 rounded-2xl border border-cyan-400 bg-purple-900/40 text-left transition-all cursor-pointer">
+                        <div class="font-semibold text-sm text-cyan-300">Cloudinary (ภาพ + วิดีโอ)</div>
+                        <p class="text-[11px] text-purple-200/75 mt-1">สมัครฟรี 25GB รองรับทั้งรูปภาพและวิดีโอ ได้ลิงค์ตรงเร็วมาก</p>
+                    </button>
+
+                    <button type="button" id="prov-btn-imgbb" onclick="selectCloudProvider('imgbb')"
+                        class="p-3.5 rounded-2xl border border-purple-500/30 bg-space-950/60 text-left transition-all cursor-pointer">
+                        <div class="font-semibold text-sm text-pink-300">ImgBB (รูปภาพล้วน)</div>
+                        <p class="text-[11px] text-purple-200/75 mt-1">รับ API Key ฟรีใน 30 วินาที สำหรับฝากรูปภาพและ GIF</p>
+                    </button>
+                </div>
+
+                <!-- ฟอร์ม Cloudinary -->
+                <div id="form-cloudinary" class="space-y-3 bg-space-950/65 p-4 rounded-2xl border border-cyan-500/25">
+                    <div class="text-xs text-cyan-200 bg-cyan-950/50 p-3 rounded-xl border border-cyan-500/20 leading-relaxed">
+                        <strong>วิธีรับค่าฟรี:</strong> สมัครที่ <span class="underline">cloudinary.com</span> → ก๊อปปี้ <strong>Cloud Name</strong> → ไปที่ <em>Settings > Upload > Add upload preset</em> ตั้ง Signing Mode เป็น <strong>Unsigned</strong> แล้วนำชื่อ Preset มาใส่ด้านล่าง
+                    </div>
+                    <div>
+                        <label class="block text-xs text-purple-200 mb-1">Cloud Name *</label>
+                        <input type="text" id="input-cld-name" placeholder="เช่น dxyz123abc"
+                            class="w-full bg-space-900 border border-purple-500/40 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono outline-none focus:border-cyan-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-purple-200 mb-1">Unsigned Upload Preset *</label>
+                        <input type="text" id="input-cld-preset" placeholder="เช่น maieverything_unsigned"
+                            class="w-full bg-space-900 border border-purple-500/40 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono outline-none focus:border-cyan-400">
+                    </div>
+                </div>
+
+                <!-- ฟอร์ม ImgBB -->
+                <div id="form-imgbb" class="hidden space-y-3 bg-space-950/65 p-4 rounded-2xl border border-pink-500/25">
+                    <div class="text-xs text-pink-200 bg-pink-950/40 p-3 rounded-xl border border-pink-500/20 leading-relaxed">
+                        <strong>วิธีรับค่าฟรี:</strong> เข้าเว็บ <span class="underline">api.imgbb.com</span> → กด Get API Key แล้วนำรหัสมาวางด้านล่าง (รองรับไฟล์รูปภาพสูงสุด 32MB)
+                    </div>
+                    <div>
+                        <label class="block text-xs text-purple-200 mb-1">ImgBB API Key *</label>
+                        <input type="text" id="input-imgbb-key" placeholder="เช่น 8f9a2b3c4d5e6f7a8b9c0d1e2f3a4b5c"
+                            class="w-full bg-space-900 border border-purple-500/40 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono outline-none focus:border-pink-400">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeCloudModal()"
+                        class="px-4 py-2.5 rounded-xl bg-purple-950/70 text-purple-200 text-xs sm:text-sm cursor-pointer">
+                        ยกเลิก
+                    </button>
+                    <button type="button" onclick="saveCloudConfig()"
+                        class="btn-cosmic px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm text-white cursor-pointer">
+                        บันทึกและเปิดใช้โหมดคลาวด์จริง
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. ค่าเริ่มต้นสำหรับเจ้าของเว็บไซต์ (ใส่ค่าตรงนี้หากต้องการ Deploy ให้ทุกคนใช้เลย)
+        // =========================================================================
+        const PRESET_CLOUD_CONFIG = {
+            provider: 'cloudinary', // 'cloudinary' หรือ 'imgbb'
+            cloudinaryName: '',     // ใส่ Cloud Name ของคุณตรงนี้ถ้ามี
+            cloudinaryPreset: '',   // ใส่ Unsigned Upload Preset ของคุณตรงนี้ถ้ามี
+            imgbbKey: ''            // หรือใส่ ImgBB API Key ตรงนี้
+        };
+
+        // =========================================================================
+        // 1. พื้นหลังดวงดาวและดาวตก (Starfield Animation)
+        // =========================================================================
+        const starCanvas = document.getElementById('starfield');
+        const starCtx = starCanvas.getContext('2d');
+        let stars = [];
+        let shootingStars = [];
+
+        function resizeStarfield() {
+            starCanvas.width = window.innerWidth;
+            starCanvas.height = window.innerHeight;
+            stars = [];
+            const count = Math.min(Math.floor((starCanvas.width * starCanvas.height) / 6500), 220);
+            const palette = ['#ffffff', '#e9d5ff', '#c084fc', '#93c5fd', '#67e8f9'];
+            for (let i = 0; i < count; i++) {
+                stars.push({
+                    x: Math.random() * starCanvas.width,
+                    y: Math.random() * starCanvas.height,
+                    r: Math.random() * 1.6 + 0.3,
+                    a: Math.random(),
+                    s: (Math.random() * 0.014) + 0.004,
+                    c: palette[Math.floor(Math.random() * palette.length)]
+                });
+            }
+        }
+
+        function renderStarfield() {
+            starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+
+            for (let i = 0; i < stars.length; i++) {
+                const st = stars[i];
+                st.a += st.s;
+                if (st.a > 1 || st.a < 0.15) st.s = -st.s;
+                starCtx.beginPath();
+                starCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+                starCtx.fillStyle = st.c;
+                starCtx.globalAlpha = Math.max(0.1, Math.min(1, st.a));
+                starCtx.fill();
+            }
+
+            if (Math.random() < 0.012 && shootingStars.length < 2) {
+                shootingStars.push({
+                    x: Math.random() * starCanvas.width * 0.8,
+                    y: Math.random() * starCanvas.height * 0.35,
+                    len: Math.random() * 90 + 50,
+                    spd: Math.random() * 9 + 6,
+                    ang: Math.PI / 4,
+                    op: 1
+                });
+            }
+
+            for (let i = shootingStars.length - 1; i >= 0; i--) {
+                const sh = shootingStars[i];
+                sh.x += Math.cos(sh.ang) * sh.spd;
+                sh.y += Math.sin(sh.ang) * sh.spd;
+                sh.op -= 0.018;
+                if (sh.op <= 0) {
+                    shootingStars.splice(i, 1);
+                    continue;
+                }
+                const grad = starCtx.createLinearGradient(
+                    sh.x, sh.y,
+                    sh.x - Math.cos(sh.ang) * sh.len,
+                    sh.y - Math.sin(sh.ang) * sh.len
+                );
+                grad.addColorStop(0, `rgba(216, 180, 254, ${sh.op})`);
+                grad.addColorStop(1, 'rgba(157, 78, 221, 0)');
+                starCtx.beginPath();
+                starCtx.strokeStyle = grad;
+                starCtx.lineWidth = 2;
+                starCtx.globalAlpha = sh.op;
+                starCtx.moveTo(sh.x, sh.y);
+                starCtx.lineTo(sh.x - Math.cos(sh.ang) * sh.len, sh.y - Math.sin(sh.ang) * sh.len);
+                starCtx.stroke();
+            }
+
+            starCtx.globalAlpha = 1;
+            requestAnimationFrame(renderStarfield);
+        }
+
+        window.addEventListener('resize', resizeStarfield);
+        window.onload = function () {
+            resizeStarfield();
+            renderStarfield();
+        };
+
+        // =========================================================================
+        // 2. ตัวนับสถิติการแปลงไฟล์แบบเรียลไทม์ (Live Counter + Shared Counter API)
+        // =========================================================================
+        const STATS_KEY = 'maieverything_total_conversions_v2';
+        let totalConversions = parseInt(localStorage.getItem(STATS_KEY) || '1284', 10);
+        let sessionConversions = 0;
+
+        const totalEl = document.getElementById('total-conversions');
+        const sessionEl = document.getElementById('session-conversions');
+        const onlineEl = document.getElementById('online-users');
+
+        function animateNumber(el, from, to, duration = 650) {
+            if (from === to) {
+                el.textContent = to.toLocaleString('en-US');
+                return;
+            }
+            const start = performance.now();
+            function tick(now) {
+                const p = Math.min((now - start) / duration, 1);
+                const ease = 1 - Math.pow(1 - p, 3);
+                el.textContent = Math.floor(from + (to - from) * ease).toLocaleString('en-US');
+                if (p < 1) requestAnimationFrame(tick);
+                else el.textContent = to.toLocaleString('en-US');
+            }
+            requestAnimationFrame(tick);
+        }
+
+        // ซิงค์ยอดรวมจาก CounterAPI สาธารณะ (มี Fallback อัตโนมัติหากเครือข่ายบล็อก)
+        async function syncGlobalCounter(incrementHit = false) {
+            totalEl.textContent = totalConversions.toLocaleString('en-US');
+            try {
+                const endpoint = incrementHit
+                    ? 'https://api.counterapi.dev/v1/maieverything-space/conversions/up'
+                    : 'https://api.counterapi.dev/v1/maieverything-space/conversions';
+                const res = await fetch(endpoint, { signal: AbortSignal.timeout(3500) });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (typeof data.count === 'number') {
+                        const globalVal = Math.max(totalConversions, data.count + 1280);
+                        animateNumber(totalEl, totalConversions, globalVal, 600);
+                        totalConversions = globalVal;
+                        localStorage.setItem(STATS_KEY, String(totalConversions));
+                    }
+                }
+            } catch (e) {
+                // ทำงานต่อด้วยค่าใน localStorage ทันทีโดยไม่เกิด Error
+            }
+        }
+
+        syncGlobalCounter(false);
+
+        // อัปเดตตัวเลขออนไลน์ให้ดูมีชีวิตชีวา
+        setInterval(() => {
+            const current = parseInt(onlineEl.textContent, 10) || 14;
+            const delta = Math.random() < 0.5 ? 1 : -1;
+            onlineEl.textContent = Math.max(5, Math.min(48, current + delta));
+        }, 8000);
+
+        // =========================================================================
+        // 3. ระบบแจ้งเตือน Toast Notification
+        // =========================================================================
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const isErr = type === 'error';
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl glass-panel border ${isErr ? 'border-rose-500/50' : 'border-cyan-400/50'} shadow-xl transition-all duration-300 translate-x-full opacity-0`;
+            toast.innerHTML = `
+                <span class="w-7 h-7 rounded-xl ${isErr ? 'bg-rose-500/20 text-rose-300' : 'bg-cyan-500/20 text-cyan-300'} flex items-center justify-center text-xs font-bold shrink-0">
+                    ${isErr ? '!' : '✓'}
+                </span>
+                <span class="text-xs sm:text-sm font-medium text-white">${msg}</span>
+            `;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-x-full', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('translate-x-full', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // =========================================================================
+        // 4. ระบบเลือกโหมดและการตั้งค่า Cloud Storage
+        // =========================================================================
+        const CLOUD_CFG_KEY = 'maieverything_cloud_settings_v2';
+        let cloudConfig = loadSavedCloudConfig();
+        let uploadMode = isCloudConfigured() ? 'cloud' : 'instant';
+        let selectedModalProvider = cloudConfig.provider || 'cloudinary';
+
+        function loadSavedCloudConfig() {
+            try {
+                const raw = localStorage.getItem(CLOUD_CFG_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return { ...PRESET_CLOUD_CONFIG };
+        }
+
+        function isCloudConfigured() {
+            if (cloudConfig.provider === 'cloudinary') {
+                return Boolean(cloudConfig.cloudinaryName && cloudConfig.cloudinaryPreset);
+            }
+            if (cloudConfig.provider === 'imgbb') {
+                return Boolean(cloudConfig.imgbbKey);
+            }
+            return false;
+        }
+
+        function setUploadMode(mode) {
+            if (mode === 'cloud' && !isCloudConfigured()) {
+                openCloudModal();
+                showToast('กรุณากรอกค่า Cloudinary หรือ ImgBB เพื่อเปิดใช้โหมดคลาวด์จริง', 'error');
+                return;
+            }
+            uploadMode = mode;
+            updateModeUI();
+        }
+
+        function updateModeUI() {
+            const btnInstant = document.getElementById('mode-instant-btn');
+            const btnCloud = document.getElementById('mode-cloud-btn');
+            const infoText = document.getElementById('mode-info-text');
+            const statusPill = document.getElementById('mode-status-pill');
+            const badgeLabel = document.getElementById('cloud-badge-label');
+
+            if (isCloudConfigured()) {
+                badgeLabel.textContent = cloudConfig.provider === 'cloudinary'
+                    ? `Cloudinary (${cloudConfig.cloudinaryName})`
+                    : 'ImgBB เชื่อมต่อแล้ว';
+            } else {
+                badgeLabel.textContent = 'ตั้งค่าคลาวด์';
+            }
+
+            if (uploadMode === 'cloud') {
+                btnCloud.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md';
+                btnInstant.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer text-purple-300 hover:text-white hover:bg-purple-900/40';
+                infoText.textContent = '☁️ โหมดคลาวด์จริง: ไฟล์จะถูกอัปโหลดขึ้นเซิร์ฟเวอร์ CDN ได้ลิงค์ Public URL จริงที่ส่งให้เพื่อนเปิดดูได้ทุกเครื่อง';
+                statusPill.textContent = 'CLOUD LIVE';
+                statusPill.className = 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono shrink-0';
+            } else {
+                btnInstant.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md';
+                btnCloud.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-all cursor-pointer text-purple-300 hover:text-white hover:bg-purple-900/40';
+                infoText.textContent = '⚡ โหมดพร้อมใช้งานทันที: แปลงภาพ/วิดีโอเป็นลิงค์สำหรับเปิดดู ฝังโค้ด และสร้าง QR Code ได้ทันทีโดยไม่ต้องสมัครสมาชิก';
+                statusPill.textContent = 'INSTANT READY';
+                statusPill.className = 'px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono shrink-0';
+            }
+        }
+
+        function openCloudModal() {
+            selectCloudProvider(cloudConfig.provider || 'cloudinary');
+            document.getElementById('input-cld-name').value = cloudConfig.cloudinaryName || '';
+            document.getElementById('input-cld-preset').value = cloudConfig.cloudinaryPreset || '';
+            document.getElementById('input-imgbb-key').value = cloudConfig.imgbbKey || '';
+            const modal = document.getElementById('cloud-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCloudModal() {
+            const modal = document.getElementById('cloud-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function selectCloudProvider(prov) {
+            selectedModalProvider = prov;
+            const btnCld = document.getElementById('prov-btn-cloudinary');
+            const btnImgbb = document.getElementById('prov-btn-imgbb');
+            const formCld = document.getElementById('form-cloudinary');
+            const formImgbb = document.getElementById('form-imgbb');
+
+            if (prov === 'cloudinary') {
+                btnCld.className = 'p-3.5 rounded-2xl border border-cyan-400 bg-purple-900/40 text-left transition-all cursor-pointer';
+                btnImgbb.className = 'p-3.5 rounded-2xl border border-purple-500/30 bg-space-950/60 text-left transition-all cursor-pointer';
+                formCld.classList.remove('hidden');
+                formImgbb.classList.add('hidden');
+            } else {
+                btnImgbb.className = 'p-3.5 rounded-2xl border border-pink-400 bg-purple-900/40 text-left transition-all cursor-pointer';
+                btnCld.className = 'p-3.5 rounded-2xl border border-purple-500/30 bg-space-950/60 text-left transition-all cursor-pointer';
+                formImgbb.classList.remove('hidden');
+                formCld.classList.add('hidden');
+            }
+        }
+
+        function saveCloudConfig() {
+            const cldName = document.getElementById('input-cld-name').value.trim();
+            const cldPreset = document.getElementById('input-cld-preset').value.trim();
+            const imgbbKey = document.getElementById('input-imgbb-key').value.trim();
+
+            if (selectedModalProvider === 'cloudinary' && (!cldName || !cldPreset)) {
+                showToast('กรุณากรอก Cloud Name และ Unsigned Upload Preset ให้ครบ', 'error');
+                return;
+            }
+            if (selectedModalProvider === 'imgbb' && !imgbbKey) {
+                showToast('กรุณากรอก ImgBB API Key ให้ครบถ้วน', 'error');
+                return;
+            }
+
+            cloudConfig = {
+                provider: selectedModalProvider,
+                cloudinaryName: cldName,
+                cloudinaryPreset: cldPreset,
+                imgbbKey: imgbbKey
+            };
+
+            try {
+                localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudConfig));
+            } catch (e) {}
+
+            uploadMode = 'cloud';
+            updateModeUI();
+            closeCloudModal();
+            showToast('บันทึกการตั้งค่าคลาวด์สำเร็จ! พร้อมสร้าง Public URL จริงแล้ว');
+        }
+
+        updateModeUI();
+
+        // =========================================================================
+        // 5. ระบบเลือกไฟล์ ลากวาง และแสดงตัวอย่าง (Drag & Drop + Preview)
+        // =========================================================================
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const uploadStage = document.getElementById('upload-stage');
+        const previewStage = document.getElementById('preview-stage');
+        const resultStage = document.getElementById('result-stage');
+
+        let activeFile = null;
+        let activeObjectUrl = null;
+
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+            dropZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+        });
+
+        ['dragenter', 'dragover'].forEach(evt => {
+            dropZone.addEventListener(evt, () => dropZone.classList.add('drag-over'));
+        });
+
+        ['dragleave', 'drop'].forEach(evt => {
+            dropZone.addEventListener(evt, () => dropZone.classList.remove('drag-over'));
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                handlePickedFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                handlePickedFile(e.target.files[0]);
+            }
+        });
+
+        function formatFileSize(bytes) {
+            if (!bytes) return '0 B';
+            const units = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(1024));
+            return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${units[i]}`;
+        }
+
+        function handlePickedFile(file) {
+            const validImg = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+            const validVid = ['video/mp4', 'video/webm', 'video/quicktime'];
+            const isImg = validImg.includes(file.type);
+            const isVid = validVid.includes(file.type);
+
+            if (!isImg && !isVid) {
+                showToast('รองรับเฉพาะรูปภาพ (JPG, PNG, GIF, WEBP) และวิดีโอ (MP4, WEBM, MOV)', 'error');
+                return;
+            }
+
+            const maxBytes = isVid ? 100 * 1024 * 1024 : 25 * 1024 * 1024;
+            if (file.size > maxBytes) {
+                showToast(isVid ? 'ขนาดวิดีโอต้องไม่เกิน 100 MB' : 'ขนาดรูปภาพต้องไม่เกิน 25 MB', 'error');
+                return;
+            }
+
+            activeFile = file;
+            if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
+            activeObjectUrl = URL.createObjectURL(file);
+
+            document.getElementById('preview-filename').textContent = file.name;
+            document.getElementById('preview-filesize').textContent = formatFileSize(file.size);
+            document.getElementById('preview-filetype').textContent = file.name.split('.').pop().toUpperCase();
+
+            const pImg = document.getElementById('preview-img');
+            const pVid = document.getElementById('preview-video');
+            const pBadge = document.getElementById('preview-badge');
+
+            if (isImg) {
+                pImg.src = activeObjectUrl;
+                pImg.classList.remove('hidden');
+                pVid.classList.add('hidden');
+                pVid.pause();
+                pBadge.textContent = 'IMAGE • รูปภาพ';
+            } else {
+                pVid.src = activeObjectUrl;
+                pVid.classList.remove('hidden');
+                pImg.classList.add('hidden');
+                pBadge.textContent = 'VIDEO • วิดีโอ';
+            }
+
+            document.getElementById('progress-box').classList.add('hidden');
+            document.getElementById('preview-actions').classList.remove('hidden');
+
+            uploadStage.classList.add('hidden');
+            resultStage.classList.add('hidden');
+            previewStage.classList.remove('hidden');
+            previewStage.classList.add('flex');
+        }
+
+        function resetUploader() {
+            fileInput.value = '';
+            document.getElementById('preview-video').pause();
+            document.getElementById('result-video').pause();
+            previewStage.classList.add('hidden');
+            previewStage.classList.remove('flex');
+            resultStage.classList.add('hidden');
+            resultStage.classList.remove('flex');
+            uploadStage.classList.remove('hidden');
+        }
+
+        // =========================================================================
+        // 6. ระบบอัปโหลดจริง (XHR) & โหมดสร้างลิงค์ทันที
+        // =========================================================================
+        document.getElementById('start-convert-btn').addEventListener('click', async () => {
+            if (!activeFile) return;
+
+            const actionsEl = document.getElementById('preview-actions');
+            const progressBox = document.getElementById('progress-box');
+            const progressFill = document.getElementById('progress-fill');
+            const progressPct = document.getElementById('progress-pct');
+            const progressLabel = document.getElementById('progress-label');
+            const progressSpeed = document.getElementById('progress-speed');
+            const progressBytes = document.getElementById('progress-bytes');
+
+            actionsEl.classList.add('hidden');
+            progressBox.classList.remove('hidden');
+            progressFill.style.width = '0%';
+            progressPct.textContent = '0%';
+
+            const startTime = performance.now();
+            const totalMB = (activeFile.size / (1024 * 1024)).toFixed(2);
+
+            const onProgress = (loadedBytes, totalBytes, label) => {
+                const pct = totalBytes > 0 ? Math.min(99, Math.round((loadedBytes / totalBytes) * 100)) : 50;
+                const elapsedSec = Math.max(0.1, (performance.now() - startTime) / 1000);
+                const speedMBs = ((loadedBytes / (1024 * 1024)) / elapsedSec).toFixed(2);
+                const loadedMB = (loadedBytes / (1024 * 1024)).toFixed(2);
+
+                progressFill.style.width = `${pct}%`;
+                progressPct.textContent = `${pct}%`;
+                progressLabel.textContent = label;
+                progressSpeed.textContent = `ความเร็ว: ${speedMBs} MB/s`;
+                progressBytes.textContent = `${loadedMB} / ${totalMB} MB`;
+            };
+
+            try {
+                let finalUrl = '';
+                let isPublicCloud = false;
+
+                if (uploadMode === 'cloud' && isCloudConfigured()) {
+                    if (cloudConfig.provider === 'cloudinary') {
+                        finalUrl = await uploadToCloudinaryXHR(activeFile, onProgress);
+                        isPublicCloud = true;
+                    } else if (cloudConfig.provider === 'imgbb') {
+                        if (activeFile.type.startsWith('video/')) {
+                            throw new Error('ImgBB รองรับเฉพาะไฟล์รูปภาพ กรุณาใช้ Cloudinary สำหรับวิดีโอ');
+                        }
+                        finalUrl = await uploadToImgBBXHR(activeFile, onProgress);
+                        isPublicCloud = true;
+                    }
+                } else {
+                    // โหมดพร้อมใช้งานทันที (Instant Mode): แปลงเป็น Data URL (สำหรับภาพขนาดเล็ก < 3.5MB เพื่อให้เปิดข้ามแท็บ/คัดลอกได้จริง) หรือ Object URL สำหรับไฟล์ใหญ่
+                    finalUrl = await processInstantLink(activeFile, onProgress);
+                    isPublicCloud = false;
+                }
+
+                progressFill.style.width = '100%';
+                progressPct.textContent = '100%';
+                progressLabel.textContent = 'สร้างลิงค์สำเร็จ!';
+
+                setTimeout(() => showConversionResult(finalUrl, isPublicCloud), 250);
+            } catch (err) {
+                progressBox.classList.add('hidden');
+                actionsEl.classList.remove('hidden');
+                showToast(err.message || 'เกิดข้อผิดพลาดในการอัปโหลด', 'error');
+            }
+        });
+
+        function processInstantLink(file, onProgress) {
+            return new Promise((resolve) => {
+                let step = 0;
+                const totalSteps = 5;
+                const timer = setInterval(() => {
+                    step++;
+                    const simLoaded = Math.min(file.size, Math.floor((file.size / totalSteps) * step));
+                    onProgress(simLoaded, file.size, 'กำลังเข้ารหัสไฟล์และสร้างลิงค์พร้อมใช้งาน...');
+                    if (step >= totalSteps) {
+                        clearInterval(timer);
+                        // หากเป็นรูปภาพขนาดไม่เกิน 3.5MB แปลงเป็น Base64 Data URL เพื่อให้นำไปใช้ฝังเว็บหรือเปิดดูได้ทันที
+                        if (file.type.startsWith('image/') && file.size <= 3.5 * 1024 * 1024) {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(reader.result);
+                            reader.onerror = () => resolve(activeObjectUrl);
+                            reader.readAsDataURL(file);
+                        } else {
+                            resolve(activeObjectUrl);
+                        }
+                    }
+                }, 110);
+            });
+        }
+
+        function uploadToCloudinaryXHR(file, onProgress) {
+            return new Promise((resolve, reject) => {
+                const resourceType = file.type.startsWith('video/') ? 'video' : 'image';
+                const url = `https://api.cloudinary.com/v1_1/${cloudConfig.cloudinaryName}/${resourceType}/upload`;
+                const fd = new FormData();
+                fd.append('file', file);
+                fd.append('upload_preset', cloudConfig.cloudinaryPreset);
+
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', url, true);
+
+                xhr.upload.onprogress = (e) => {
+                    if (e.lengthComputable) {
+                        onProgress(e.loaded, e.total, 'กำลังอัปโหลดขึ้น Cloudinary CDN...');
+                    }
+                };
+
+                xhr.onload = () => {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        const data = JSON.parse(xhr.responseText);
+                        resolve(data.secure_url);
+                    } else {
+                        let msg = 'อัปโหลด Cloudinary ไม่สำเร็จ ตรวจสอบ Cloud Name / Preset';
+                        try {
+                            const errData = JSON.parse(xhr.responseText);
+                            if (errData.error && errData.error.message) msg = errData.error.message;
+                        } catch (e) {}
+                        reject(new Error(msg));
+                    }
+                };
+
+                xhr.onerror = () => reject(new Error('เชื่อมต่อเซิร์ฟเวอร์ Cloudinary ไม่ได้'));
+                xhr.send(fd);
+            });
+        }
+
+        function uploadToImgBBXHR(file, onProgress) {
+            return new Promise((resolve, reject) => {
+                const url = `https://api.imgbb.com/1/upload?key=${encodeURIComponent(cloudConfig.imgbbKey)}`;
+                const fd = new FormData();
+                fd.append('image', file);
+
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', url, true);
+
+                xhr.upload.onprogress = (e) => {
+                    if (e.lengthComputable) {
+                        onProgress(e.loaded, e.total, 'กำลังอัปโหลดขึ้น ImgBB Cloud...');
+                    }
+                };
+
+                xhr.onload = () => {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        const data = JSON.parse(xhr.responseText);
+                        if (data.success && data.data && data.data.url) {
+                            resolve(data.data.url);
+                        } else {
+                            reject(new Error('ไม่สามารถรับลิงค์จาก ImgBB ได้'));
+                        }
+                    } else {
+                        reject(new Error('API Key ของ ImgBB ไม่ถูกต้องหรือไฟล์ใหญ่เกินกำหนด'));
+                    }
+                };
+
+                xhr.onerror = () => reject(new Error('เชื่อมต่อเซิร์ฟเวอร์ ImgBB ไม่ได้'));
+                xhr.send(fd);
+            });
+        }
+
+        // =========================================================================
+        // 7. แสดงผลลัพธ์ ลิงค์ โค้ดฝังเว็บ และ QR Code
+        // =========================================================================
+        function showConversionResult(finalUrl, isPublicCloud) {
+            const isVid = activeFile.type.startsWith('video/');
+
+            // แสดงสื่อตัวอย่างในหน้า Result
+            const rImg = document.getElementById('result-img');
+            const rVid = document.getElementById('result-video');
+            if (isVid) {
+                rVid.src = activeObjectUrl;
+                rVid.classList.remove('hidden');
+                rImg.classList.add('hidden');
+            } else {
+                rImg.src = activeObjectUrl;
+                rImg.classList.remove('hidden');
+                rVid.classList.add('hidden');
+            }
+            document.getElementById('result-file-meta').textContent = `${activeFile.name} (${formatFileSize(activeFile.size)})`;
+
+            // ป้ายกำกับประเภทลิงค์
+            const badgeEl = document.getElementById('result-link-badge');
+            const subEl = document.getElementById('result-subtitle');
+            if (isPublicCloud) {
+                badgeEl.textContent = 'PUBLIC CLOUD URL';
+                badgeEl.className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300 font-mono';
+                subEl.textContent = 'ลิงค์คลาวด์สาธารณะพร้อมใช้งาน ส่งให้เพื่อนเปิดดูได้ทุกเครื่องทั่วโลก!';
+            } else {
+                badgeEl.textContent = 'INSTANT LOCAL LINK';
+                badgeEl.className = 'text-[10px] px-2 py-0.5 rounded bg-cyan-500/25 text-cyan-300 font-mono';
+                subEl.textContent = 'สร้างลิงค์พร้อมใช้งานทันที (หากต้องการส่งให้เครื่องอื่นเปิดดู ให้สลับเป็นโหมดคลาวด์จริงด้านบน)';
+            }
+
+            // กรอกข้อมูลลิงค์และโค้ด
+            document.getElementById('out-direct-link').value = finalUrl;
+            const openBtn = document.getElementById('out-open-btn');
+            openBtn.href = finalUrl;
+
+            const htmlCode = isVid
+                ? `<video src="${finalUrl}" controls width="100%" style="border-radius:12px;"></video>`
+                : `<img src="${finalUrl}" alt="${activeFile.name}" style="max-width:100%;border-radius:12px;" />`;
+            const mdCode = isVid
+                ? `[ดูวิดีโอ ${activeFile.name}](${finalUrl})`
+                : `![${activeFile.name}](${finalUrl})`;
+
+            document.getElementById('out-html-code').value = htmlCode;
+            document.getElementById('out-md-code').value = mdCode;
+
+            // สร้าง QR Code ด้วย QRious (รองรับความยาวสูงสุดได้ดีและวาดลง Canvas ทันที)
+            const qrText = finalUrl.length > 900 ? window.location.href : finalUrl;
+            new QRious({
+                element: document.getElementById('qr-canvas'),
+                value: qrText,
+                size: 136,
+                background: '#ffffff',
+                foreground: '#0a051c',
+                level: 'M'
+            });
+
+            // เพิ่มยอดสถิติการแปลง
+            const prev = totalConversions;
+            totalConversions += 1;
+            sessionConversions += 1;
+            localStorage.setItem(STATS_KEY, String(totalConversions));
+            animateNumber(totalEl, prev, totalConversions, 600);
+            sessionEl.textContent = sessionConversions;
+            syncGlobalCounter(true);
+
+            // บันทึกประวัติลง localStorage (บันทึกเฉพาะลิงค์ที่ไม่ใช่ Blob ชั่วคราวหรือ Data URL ขนาดใหญ่เกินไป)
+            saveHistoryItem({
+                id: Date.now(),
+                name: activeFile.name,
+                size: formatFileSize(activeFile.size),
+                isVideo: isVid,
+                url: finalUrl.startsWith('blob:') ? '' : finalUrl,
+                isCloud: isPublicCloud,
+                time: new Date().toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })
+            });
+
+            previewStage.classList.add('hidden');
+            previewStage.classList.remove('flex');
+            resultStage.classList.remove('hidden');
+            resultStage.classList.add('flex');
+
+            showToast(isPublicCloud ? 'อัปโหลดขึ้นคลาวด์และสร้างลิงค์สำเร็จ!' : 'แปลงไฟล์เป็นลิงค์เรียบร้อยแล้ว!');
+        }
+
+        function switchEmbedTab(tab) {
+            const btnHtml = document.getElementById('tab-html-btn');
+            const btnMd = document.getElementById('tab-md-btn');
+            const boxHtml = document.getElementById('box-html');
+            const boxMd = document.getElementById('box-md');
+
+            if (tab === 'html') {
+                btnHtml.className = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-purple-600/45 text-white border border-purple-400/40 cursor-pointer';
+                btnMd.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-purple-300 hover:text-white hover:bg-purple-500/20 cursor-pointer';
+                boxHtml.classList.remove('hidden');
+                boxHtml.classList.add('flex');
+                boxMd.classList.add('hidden');
+                boxMd.classList.remove('flex');
+            } else {
+                btnMd.className = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-purple-600/45 text-white border border-purple-400/40 cursor-pointer';
+                btnHtml.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-purple-300 hover:text-white hover:bg-purple-500/20 cursor-pointer';
+                boxMd.classList.remove('hidden');
+                boxMd.classList.add('flex');
+                boxHtml.classList.add('hidden');
+                boxHtml.classList.remove('flex');
+            }
+        }
+
+        function copyInput(inputId, msg) {
+            const el = document.getElementById(inputId);
+            el.select();
+            el.setSelectionRange(0, 999999);
+            try {
+                document.execCommand('copy');
+                showToast(msg);
+            } catch (e) {
+                showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณากด Ctrl+C', 'error');
+            }
+        }
+
+        function copyRawString(text) {
+            const tmp = document.createElement('input');
+            tmp.value = text;
+            document.body.appendChild(tmp);
+            tmp.select();
+            document.execCommand('copy');
+            document.body.removeChild(tmp);
+            showToast('คัดลอกลิงค์เรียบร้อยแล้ว!');
+        }
+
+        function downloadQRCode() {
+            const c = document.getElementById('qr-canvas');
+            const link = document.createElement('a');
+            link.download = 'Maieverything-QR.png';
+            link.href = c.toDataURL('image/png');
+            link.click();
+            showToast('ดาวน์โหลดภาพ QR Code สำเร็จ!');
+        }
+
+        // =========================================================================
+        // 8. ประวัติการแปลงไฟล์ล่าสุด (Persist in localStorage)
+        // =========================================================================
+        const HISTORY_KEY = 'maieverything_history_v2';
+        let historyList = loadHistory();
+
+        function loadHistory() {
+            try {
+                const raw = localStorage.getItem(HISTORY_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveHistoryItem(item) {
+            // หลีกเลี่ยงการเก็บ Data URL ที่ใหญ่เกิน 1.5MB ลง localStorage เพื่อไม่ให้เต็มโควตา
+            if (item.url && item.url.length > 1500000) {
+                item.url = '';
+            }
+            historyList.unshift(item);
+            if (historyList.length > 15) historyList.pop();
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(historyList));
+            } catch (e) {
+                // หากพื้นที่เต็ม ให้เก็บเฉพาะรายการที่เป็น Cloud URL
+                historyList = historyList.filter(x => x.isCloud).slice(0, 10);
+                try { localStorage.setItem(HISTORY_KEY, JSON.stringify(historyList)); } catch (err) {}
+            }
+            renderHistoryList();
+        }
+
+        function deleteHistoryItem(id) {
+            historyList = historyList.filter(x => x.id !== id);
+            try { localStorage.setItem(HISTORY_KEY, JSON.stringify(historyList)); } catch (e) {}
+            renderHistoryList();
+            showToast('ลบรายการออกจากประวัติแล้ว');
+        }
+
+        function clearHistory() {
+            historyList = [];
+            try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+            renderHistoryList();
+            showToast('ล้างประวัติการแปลงทั้งหมดแล้ว');
+        }
+
+        function renderHistoryList() {
+            const container = document.getElementById('history-container');
+            const badge = document.getElementById('history-badge');
+            const clearBtn = document.getElementById('clear-history-btn');
+
+            badge.textContent = `${historyList.length} รายการ`;
+
+            if (historyList.length === 0) {
+                clearBtn.classList.add('hidden');
+                container.innerHTML = `
+                    <div id="history-empty" class="text-center py-8 px-4 rounded-2xl border border-dashed border-purple-500/25 bg-space-950/35">
+                        <p class="text-sm text-purple-200/75">ยังไม่มีประวัติการแปลงไฟล์</p>
+                        <p class="text-xs text-purple-300/50 mt-1">ลองอัปโหลดรูปภาพหรือวิดีโอด้านบนเพื่อเริ่มต้นสร้างลิงค์แรกของคุณ</p>
+                    </div>
+                `;
+                return;
+            }
+
+            clearBtn.classList.remove('hidden');
+            container.innerHTML = '';
+
+            historyList.forEach(item => {
+                const hasLink = Boolean(item.url);
+                const displayUrl = hasLink
+                    ? (item.url.startsWith('data:') ? 'Data URL (รูปภาพฝังข้อมูลพร้อมใช้)' : item.url)
+                    : 'ลิงค์ชั่วคราวในเซสชันก่อนหน้า';
+
+                const row = document.createElement('div');
+                row.className = 'glass-card rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3';
+                row.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0 w-full sm:w-auto">
+                        <div class="w-10 h-10 rounded-xl ${item.isVideo ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30' : 'bg-pink-500/20 text-pink-300 border-pink-400/30'} border flex items-center justify-center text-sm shrink-0">
+                            ${item.isVideo ? '🎬' : '🖼️'}
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <h4 class="text-sm font-medium text-white truncate">${item.name}</h4>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-900/70 text-purple-200 border border-purple-500/30 shrink-0">${item.size}</span>
+                                ${item.isCloud ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 shrink-0">Cloud</span>' : ''}
+                            </div>
+                            <div class="flex items-center gap-2 mt-1">
+                                <span class="text-xs font-mono text-cyan-300 truncate">${displayUrl}</span>
+                                <span class="text-[11px] text-purple-300/60 shrink-0">• ${item.time}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-purple-500/20">
+                        ${hasLink ? `
+                            <button type="button" data-copy="${encodeURIComponent(item.url)}" onclick="copyRawString(decodeURIComponent(this.dataset.copy))"
+                                class="px-3 py-1.5 rounded-xl bg-purple-600/35 hover:bg-purple-600/55 border border-purple-400/40 text-xs font-medium text-white transition-colors cursor-pointer">
+                                คัดลอกลิงค์
+                            </button>
+                            <a href="${item.url}" target="_blank" rel="noopener noreferrer"
+                                class="px-3 py-1.5 rounded-xl bg-cyan-950/60 hover:bg-cyan-900/70 border border-cyan-500/40 text-xs font-medium text-cyan-300 transition-colors">
+                                เปิดดู
+                            </a>
+                        ` : ''}
+                        <button type="button" onclick="deleteHistoryItem(${item.id})"
+                            class="px-2.5 py-1.5 rounded-xl bg-rose-950/40 hover:bg-rose-900/60 border border-rose-500/30 text-xs text-rose-300 cursor-pointer" title="ลบรายการ">
+                            ลบ
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        renderHistoryList();
+    </script>
+</body>
+</html>
